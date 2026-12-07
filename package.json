@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "search": "tsx cli.ts",
+    "scrape": "tsx scrape-nasa.ts",
     "test": "vitest run"
   },
   "author": "",
@@ -15,5 +16,8 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.0.4"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0"
   }
 }
