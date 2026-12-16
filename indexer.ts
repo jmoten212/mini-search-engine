@@ -42,14 +42,12 @@ export function tokenize(text: string): string[] {
     .filter(Boolean);
 }
 
-// Applied to queries only, so the index stays complete and queries like "the who" still work.
 const STOP_WORDS = new Set([
   "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from",
   "how", "in", "is", "it", "of", "on", "or", "that", "the", "this", "to", "was",
   "what", "when", "where", "which", "who", "why", "with",
 ]);
 
-// Falls back to the unfiltered terms when every term is a stop-word.
 export function removeStopWords(terms: string[]): string[] {
   const contentTerms = terms.filter((term) => !STOP_WORDS.has(term));
   return contentTerms.length > 0 ? contentTerms : terms;

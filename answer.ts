@@ -23,6 +23,7 @@ const DEFAULT_BASE_URL = "http://localhost:11434/v1";
 const DEFAULT_MODEL = "gpt-oss:20b";
 const DEFAULT_TOP_DOCUMENTS = 3;
 const DEFAULT_CHARS_PER_DOCUMENT = 2000;
+const REQUEST_TIMEOUT_MS = 120_000;
 
 const SYSTEM_PROMPT = [
   "You answer questions using only the numbered sources provided.",
@@ -38,8 +39,6 @@ export function llmConfigFromEnv(env: NodeJS.ProcessEnv = process.env): LlmConfi
   };
 }
 
-// Pick the paragraphs that overlap the query most, up to a character budget,
-// so the prompt carries the relevant part of a long page rather than its start.
 export function selectPassages(content: string, query: string, maxChars: number): string[] {
   const queryTerms = new Set(removeStopWords(tokenize(query)));
   const paragraphs = content
@@ -107,6 +106,7 @@ export async function generateAnswer(
       "Content-Type": "application/json",
       ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
     },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     body: JSON.stringify({
       model: config.model,
       messages: [
