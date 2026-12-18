@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import Answer from './components/Answer.jsx';
+// import StarAnimation from './components/stars/StarAnimation.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '';
 
 async function askServer(question) {
   const response = await fetch(`${API_URL}/answer?q=${encodeURIComponent(question)}`);
+
+  if (response.status === 429) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error ?? 'Too many requests. Please wait a moment and try again.');
+  }
 
   if (!response.ok) {
     throw new Error(`Request failed: HTTP ${response.status}. Is the server running (npm start)?`);
@@ -17,6 +24,7 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const starsRef = useRef(null);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -26,6 +34,7 @@ export default function App() {
     setLoading(true);
     setError('');
     setResult(null);
+    starsRef.current?.start();
 
     try {
       setResult(await askServer(trimmed));
@@ -33,10 +42,13 @@ export default function App() {
       setError(err.message);
     } finally {
       setLoading(false);
+      starsRef.current?.stop();
     }
   }
 
   return (
+    <>
+    {/* <StarAnimation ref={starsRef} /> */}
     <main className="app">
       <h1>Ask about the Stars</h1>
 
@@ -56,22 +68,7 @@ export default function App() {
 
       {error && <p className="error">{error}</p>}
 
-      {result?.answer && (
-        <>
-          <section className="answer">{result.answer.text}</section>
-          <ol className="sources">
-            {result.answer.sources.map((source) => (
-              <li key={source.number}>
-                {source.url ? (
-                  <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
-                ) : (
-                  source.title
-                )}
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
+      {result?.answer && <Answer answer={result.answer} />}
 
       {result && !result.answer && (
         <section className="answer">
@@ -91,5 +88,6 @@ export default function App() {
         </section>
       )}
     </main>
+    </>
   );
 }

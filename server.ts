@@ -1,7 +1,8 @@
 import { pathToFileURL } from "node:url";
 import cors from "cors";
 import express from "express";
-import { generateAnswer } from "./answer.js";
+import { rateLimit } from "express-rate-limit";
+import { generateAnswer, LlmRateLimitError } from "./answer.js";
 import type { LlmConfig } from "./answer.js";
 import { buildIndexBm25, loadDocumentsFromFolder, rankDocumentsBm25 } from "./indexer.js";
 import type { DocumentRecord, IndexStats } from "./indexer.js";
@@ -11,6 +12,9 @@ const DEFAULT_PORT = 3000;
 const DEFAULT_CORS_ORIGIN = "http://localhost:5173";
 const MAX_QUERY_LENGTH = 300;
 const SNIPPET_LENGTH = 200;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const DEFAULT_ANSWER_RATE_LIMIT = 8;
+const DEFAULT_SEARCH_RATE_LIMIT = 60;
 
 type SearchResult = {
   id: number;
@@ -24,7 +28,19 @@ type SearchResult = {
 export function createApp(
   documents: DocumentRecord[],
   stats: IndexStats,
-  { corsOrigin = DEFAULT_CORS_ORIGIN, llmConfig }: { corsOrigin?: string; llmConfig?: LlmConfig } = {},
+  {
+    corsOrigin = DEFAULT_CORS_ORIGIN,
+    llmConfig,
+    answerRateLimit = DEFAULT_ANSWER_RATE_LIMIT,
+    searchRateLimit = DEFAULT_SEARCH_RATE_LIMIT,
+    trustProxy = false,
+  }: {
+    corsOrigin?: string;
+    llmConfig?: LlmConfig;
+    answerRateLimit?: number;
+    searchRateLimit?: number;
+    trustProxy?: boolean | number;
+  } = {},
 ) {
   const documentsById = new Map(documents.map((document) => [document.id, document]));
 
@@ -39,14 +55,27 @@ export function createApp(
     return { id, title, category, url, snippet: (content ?? "").slice(0, SNIPPET_LENGTH), score };
   }
 
+  // Per-IP limits; /answer is stricter because every request costs an LLM call.
+  function limiter(max: number) {
+    return rateLimit({
+      windowMs: RATE_LIMIT_WINDOW_MS,
+      limit: max,
+      standardHeaders: "draft-7",
+      legacyHeaders: false,
+      message: { error: "Too many requests. Please wait a moment and try again." },
+    });
+  }
+
   const app = express();
+  // Behind a platform proxy (e.g. Render) req.ip is the proxy's unless this is set.
+  app.set("trust proxy", trustProxy);
   app.use(cors({ origin: corsOrigin.split(",") }));
 
   app.get("/health", (_request, response) => {
     response.json({ status: "ok", documents: documents.length });
   });
 
-  app.get("/search", (request, response) => {
+  app.get("/search", limiter(searchRateLimit), (request, response) => {
     const query = parseQuery(request.query.q);
     if (query === null) {
       response.status(400).json({ error: `Provide a query with ?q= (max ${MAX_QUERY_LENGTH} characters).` });
@@ -57,7 +86,7 @@ export function createApp(
   });
 
   // Always returns the ranked results; the answer is null if the model is unavailable.
-  app.get("/answer", async (request, response) => {
+  app.get("/answer", limiter(answerRateLimit), async (request, response) => {
     const query = parseQuery(request.query.q);
     if (query === null) {
       response.status(400).json({ error: `Provide a query with ?q= (max ${MAX_QUERY_LENGTH} characters).` });
@@ -71,6 +100,11 @@ export function createApp(
       const answer = await generateAnswer(query, ranked, llmConfig);
       response.json({ query, results, answer });
     } catch (error) {
+      if (error instanceof LlmRateLimitError) {
+        console.warn(error.message, error.retryAfterSeconds ? `(retry after ${error.retryAfterSeconds}s)` : "");
+        response.json({ query, results, answer: null, answerError: "The answer service is busy right now. Please try again in a moment." });
+        return;
+      }
       console.error(error);
       response.json({ query, results, answer: null, answerError: "An answer to this question within the documents available could not be found." });
     }
@@ -89,7 +123,13 @@ async function main(): Promise<void> {
   const documents = await loadDocumentsFromFolder(DOCUMENTS_FOLDER);
   const stats = buildIndexBm25(documents);
   const port = Number(process.env.PORT ?? DEFAULT_PORT);
-  const app = createApp(documents, stats, { corsOrigin: process.env.CORS_ORIGIN ?? DEFAULT_CORS_ORIGIN });
+  const app = createApp(documents, stats, {
+    corsOrigin: process.env.CORS_ORIGIN ?? DEFAULT_CORS_ORIGIN,
+    answerRateLimit: Number(process.env.ANSWER_RATE_LIMIT ?? DEFAULT_ANSWER_RATE_LIMIT),
+    searchRateLimit: Number(process.env.SEARCH_RATE_LIMIT ?? DEFAULT_SEARCH_RATE_LIMIT),
+    // Set TRUST_PROXY=1 when deployed behind a single proxy such as Render's.
+    trustProxy: Number(process.env.TRUST_PROXY ?? 0),
+  });
 
   app.listen(port, () => {
     console.log(`Indexed ${documents.length} documents. Listening on port ${port}`);

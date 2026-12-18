@@ -25,6 +25,16 @@ const DEFAULT_TOP_DOCUMENTS = 3;
 const DEFAULT_CHARS_PER_DOCUMENT = 2000;
 const REQUEST_TIMEOUT_MS = 120_000;
 
+export class LlmRateLimitError extends Error {
+  constructor(
+    message: string,
+    readonly retryAfterSeconds?: number,
+  ) {
+    super(message);
+    this.name = "LlmRateLimitError";
+  }
+}
+
 const SYSTEM_PROMPT = [
   "You answer questions using only the numbered sources provided.",
   "Cite sources inline like [1] or [2].",
@@ -115,6 +125,14 @@ export async function generateAnswer(
       ],
     }),
   });
+
+  if (response.status === 429) {
+    const retryAfter = Number(response.headers.get("retry-after"));
+    throw new LlmRateLimitError(
+      `LLM rate limit hit at ${config.baseUrl}`,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+    );
+  }
 
   if (!response.ok) {
     throw new Error(`LLM request failed: HTTP ${response.status} from ${config.baseUrl}`);

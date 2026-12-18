@@ -6,6 +6,8 @@ body {
 }
 
 .app {
+  position: relative;
+  z-index: 1;
   max-width: 42rem;
   margin: 15vh auto;
   padding: 0 8vw;
@@ -67,7 +69,23 @@ button:disabled {
   padding: 1rem;
   white-space: pre-wrap;
   background: #1e1e1e;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.5ch;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 .error {
@@ -79,6 +97,15 @@ button:disabled {
   margin: 0.75rem 0 0;
   padding-left: 1.5rem;
   font-size: 0.9rem;
+}
+
+.sources li,
+.sources a {
+  color: #cecdcd;
+  padding: 0.15rem 0 0.15rem 0;
+  &:hover {
+    text-decoration: none;
+  }
 }
 
 .results {
