@@ -1,12 +1,14 @@
+import { generateAnswer } from "./answer.js";
 import { buildIndexFromFolderBm25, loadDocumentsFromFolder, rankDocumentsBm25 } from "./indexer.js";
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const debug = args.includes("--debug");
-  const query = args.filter((arg) => arg !== "--debug").join(" ").trim();
+  const answer = args.includes("--answer");
+  const query = args.filter((arg) => arg !== "--debug" && arg !== "--answer").join(" ").trim();
 
   if (!query) {
-    console.log("Usage: npm run search -- [--debug] <query>");
+    console.log("Usage: npm run search -- [--debug] [--answer] <query>");
     process.exitCode = 1;
     return;
   }
@@ -35,6 +37,14 @@ async function main(): Promise<void> {
       console.log(`${document.id}: ${document.title} (score: ${document.score.toFixed(3)})`);
     } else {
       console.log(`${document.id}: ${document.title}`);
+    }
+  }
+
+  if (answer) {
+    const { text, sources } = await generateAnswer(query, matchingDocuments);
+    console.log(`\n${text}\n`);
+    for (const source of sources) {
+      console.log(`[${source.number}] ${source.title}${source.url ? ` - ${source.url}` : ""}`);
     }
   }
 }

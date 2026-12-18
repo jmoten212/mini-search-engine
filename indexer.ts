@@ -6,6 +6,7 @@ export type DocumentRecord = {
   title?: string;
   category?: string;
   content?: string;
+  url?: string;
 };
 
 export type InvertedIndex = Map<string, Set<number>>;
@@ -39,6 +40,17 @@ export function tokenize(text: string): string[] {
     .replace(/[^\w\s]/g, "")
     .split(/\s+/)
     .filter(Boolean);
+}
+
+const STOP_WORDS = new Set([
+  "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from",
+  "how", "in", "is", "it", "of", "on", "or", "that", "the", "this", "to", "was",
+  "what", "when", "where", "which", "who", "why", "with",
+]);
+
+export function removeStopWords(terms: string[]): string[] {
+  const contentTerms = terms.filter((term) => !STOP_WORDS.has(term));
+  return contentTerms.length > 0 ? contentTerms : terms;
 }
 
 function documentText(document: DocumentRecord): string {
@@ -139,7 +151,7 @@ export function rankDocumentsBm25(
   query: string,
   { k1 = DEFAULT_K1, b = DEFAULT_B }: Bm25Options = {}
 ): RankedDocument[] {
-  const uniqueTerms = [...new Set(tokenize(query))];
+  const uniqueTerms = [...new Set(removeStopWords(tokenize(query)))];
 
   if (uniqueTerms.length === 0) {
     return [];
