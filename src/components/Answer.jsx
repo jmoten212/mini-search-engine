@@ -12,7 +12,7 @@ export default function Answer({ answer }) {
       {done && (
         <>
           <div className="sources-header">
-            <img src="/images/nasa_logo.webp" alt="NASA logo" />
+            <img src={`${import.meta.env.BASE_URL}images/nasa_logo.webp`} alt="NASA logo" />
             <h3>Sources</h3>
           </div>
           <ol className="sources">
