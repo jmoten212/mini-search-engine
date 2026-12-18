@@ -15,6 +15,7 @@ body {
 
 .app h1 {
   text-align: center;
+  margin: 2rem 0;
 }
 
 form {
@@ -28,7 +29,8 @@ form {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.5rem 0.5rem 1.25rem;
-  background: #1e1e1e;
+  background: rgba(30, 30, 30, 0.6);
+  backdrop-filter: blur(1px);
   border: 1px solid #c4c9d0;
   border-radius: 10rem;
 }
@@ -45,6 +47,7 @@ textarea {
   border: 0;
   outline: 0;
   resize: none;
+  max-height: 1.2rem;
   color: #fefefe;
 }
 
@@ -91,6 +94,21 @@ button:disabled {
 .error {
   margin-top: 1rem;
   color: #b3261e;
+}
+
+.sources-header {
+  display: flex;
+  align-items: center;
+}
+
+.sources-header img {
+  height: 45px;
+  width: 45px;
+  padding: 0.25rem;
+}
+
+.sources-header h3 {
+  color: #cecdcd;
 }
 
 .sources {

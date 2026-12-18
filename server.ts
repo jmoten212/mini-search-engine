@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url";
 import cors from "cors";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
-import { generateAnswer, LlmRateLimitError } from "./answer.js";
+import { generateAnswer, LlmRateLimitError, LlmTimeoutError } from "./answer.js";
 import type { LlmConfig } from "./answer.js";
 import { buildIndexBm25, loadDocumentsFromFolder, rankDocumentsBm25 } from "./indexer.js";
 import type { DocumentRecord, IndexStats } from "./indexer.js";
@@ -103,6 +103,11 @@ export function createApp(
       if (error instanceof LlmRateLimitError) {
         console.warn(error.message, error.retryAfterSeconds ? `(retry after ${error.retryAfterSeconds}s)` : "");
         response.json({ query, results, answer: null, answerError: "The answer service is busy right now. Please try again in a moment." });
+        return;
+      }
+      if (error instanceof LlmTimeoutError) {
+        console.warn(error.message);
+        response.json({ query, results, answer: null, answerError: "The model took too long to respond. It may still be loading, so please try again in a minute." });
         return;
       }
       console.error(error);

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import Answer from './components/Answer.jsx';
-// import StarAnimation from './components/stars/StarAnimation.jsx';
+import StarField from './components/stars/StarField.jsx';
+// import WarpSpeed from './components/stars/StarWarpSpeed.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '';
 
@@ -46,9 +47,25 @@ export default function App() {
     }
   }
 
+  // Enter submits form - Shift+Enter creates a newline
+  function handleKeyDown(event) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+
+    event.preventDefault();
+    event.currentTarget.form.requestSubmit();
+  }
+
+  function handleChange(event) {
+    const textarea = event.target;
+    setQuestion(textarea.value);
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }
+
   return (
     <>
-    {/* <StarAnimation ref={starsRef} /> */}
+    {/* <WarpSpeed ref={starsRef} /> */}
+    <StarField />
     <main className="app">
       <h1>Ask about the Stars</h1>
 
@@ -56,7 +73,8 @@ export default function App() {
         <div className="input-box">
           <textarea
             value={question}
-            onChange={(event) => setQuestion(event.target.value)}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
             placeholder="Type your question..."
             rows={1}
           />

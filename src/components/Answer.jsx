@@ -10,17 +10,23 @@ export default function Answer({ answer }) {
         {!done && <span className="cursor" aria-hidden="true" />}
       </section>
       {done && (
-        <ol className="sources">
-          {answer.sources.map((source) => (
-            <li key={source.number}>
-              {source.url ? (
-                <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
-              ) : (
-                source.title
-              )}
-            </li>
-          ))}
-        </ol>
+        <>
+          <div className="sources-header">
+            <img src="/images/nasa_logo.webp" alt="NASA logo" />
+            <h3>Sources</h3>
+          </div>
+          <ol className="sources">
+            {answer.sources.map((source) => (
+              <li key={source.number}>
+                {source.url ? (
+                  <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
+                ) : (
+                  source.title
+                )}
+              </li>
+            ))}
+          </ol>
+        </>
       )}
     </>
   );
