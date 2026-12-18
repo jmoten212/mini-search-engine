@@ -1,10 +1,10 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import gsap from "gsap";
-import { createStarField } from "./starAnimation.js";
+import { createStarField } from "./starWarpSpeed.js";
 import "./stars.css";
 
 // exposes start() and stop() -- start() ramps up to warp speed and holds until stop() slows the stars to a halt
-const StarAnimation = forwardRef(function StarAnimation(_props, ref) {
+const WarpSpeed = forwardRef(function WarpSpeed(_props, ref) {
   const canvasRef = useRef(null);
   const controlsRef = useRef(null);
 
@@ -47,4 +47,4 @@ const StarAnimation = forwardRef(function StarAnimation(_props, ref) {
   return <canvas ref={canvasRef} className="star-canvas" />;
 });
 
-export default StarAnimation;
+export default WarpSpeed;

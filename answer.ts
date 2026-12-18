@@ -5,6 +5,7 @@ export type LlmConfig = {
   baseUrl: string;
   model: string;
   apiKey?: string | undefined;
+  timeoutMs?: number | undefined;
 };
 
 export type Source = {
@@ -23,7 +24,8 @@ const DEFAULT_BASE_URL = "http://localhost:11434/v1";
 const DEFAULT_MODEL = "gpt-oss:20b";
 const DEFAULT_TOP_DOCUMENTS = 3;
 const DEFAULT_CHARS_PER_DOCUMENT = 2000;
-const REQUEST_TIMEOUT_MS = 120_000;
+// generous amount due to local models sometimes taking minutes to load into memory on first request
+const DEFAULT_TIMEOUT_MS = 300_000;
 
 export class LlmRateLimitError extends Error {
   constructor(
@@ -33,6 +35,20 @@ export class LlmRateLimitError extends Error {
     super(message);
     this.name = "LlmRateLimitError";
   }
+}
+
+export class LlmTimeoutError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LlmTimeoutError";
+  }
+}
+
+function rethrowTimeout(error: unknown, config: LlmConfig): never {
+  if (error instanceof Error && error.name === "TimeoutError") {
+    throw new LlmTimeoutError(`LLM did not respond within ${(config.timeoutMs ?? DEFAULT_TIMEOUT_MS) / 1000}s at ${config.baseUrl}`);
+  }
+  throw error;
 }
 
 const SYSTEM_PROMPT = [
@@ -46,6 +62,7 @@ export function llmConfigFromEnv(env: NodeJS.ProcessEnv = process.env): LlmConfi
     baseUrl: env.LLM_BASE_URL ?? DEFAULT_BASE_URL,
     model: env.LLM_MODEL ?? DEFAULT_MODEL,
     apiKey: env.LLM_API_KEY,
+    timeoutMs: Number(env.LLM_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS,
   };
 }
 
@@ -116,7 +133,7 @@ export async function generateAnswer(
       "Content-Type": "application/json",
       ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
     },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(config.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     body: JSON.stringify({
       model: config.model,
       messages: [
@@ -124,7 +141,7 @@ export async function generateAnswer(
         { role: "user", content: buildPrompt(query, sources) },
       ],
     }),
-  });
+  }).catch((error) => rethrowTimeout(error, config));
 
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after"));
@@ -138,7 +155,9 @@ export async function generateAnswer(
     throw new Error(`LLM request failed: HTTP ${response.status} from ${config.baseUrl}`);
   }
 
-  const body = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+  const body = (await response.json().catch((error) => rethrowTimeout(error, config))) as {
+    choices?: { message?: { content?: string } }[];
+  };
   const text = body.choices?.[0]?.message?.content?.trim();
 
   if (!text) {
