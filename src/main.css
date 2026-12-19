@@ -139,7 +139,7 @@ button:disabled {
 
 .repo-link {
   display: flex;
-  height: 75vh;
+  height: 85vh;
   justify-content: center;
   align-items: flex-end;
 }
