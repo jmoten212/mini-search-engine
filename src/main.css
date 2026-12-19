@@ -9,7 +9,7 @@ body {
   position: relative;
   z-index: 1;
   max-width: 42rem;
-  margin: 15vh auto;
+  margin: 20vh auto;
   padding: 0 8vw;
 }
 
@@ -135,4 +135,16 @@ button:disabled {
 .results p {
   margin: 0.25rem 0 0.75rem;
   white-space: normal;
+}
+
+.repo-link {
+  display: flex;
+  height: 75vh;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.git-icon {
+  max-width: 50px;
+  max-height: 50px;
 }

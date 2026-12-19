@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import Answer from './components/Answer.jsx';
 import StarField from './components/stars/StarField.jsx';
+import RepoLink from './components/repo-link/RepoLink.jsx';
 // import WarpSpeed from './components/stars/StarWarpSpeed.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '';
@@ -64,48 +65,49 @@ export default function App() {
 
   return (
     <>
-    {/* <WarpSpeed ref={starsRef} /> */}
-    <StarField />
-    <main className="app">
-      <h1>Ask about the Stars</h1>
+      {/* <WarpSpeed ref={starsRef} /> */}
+      <StarField />
+      <main className="app">
+        <h1>Ask about the Stars</h1>
 
-      <form onSubmit={handleSubmit}>
-        <div className="input-box">
-          <textarea
-            value={question}
-            onChange={handleChange}
-            onKeyDown={handleKeyDown}
-            placeholder="Type your question..."
-            rows={1}
-          />
-          <button type="submit" disabled={loading || !question.trim()}>
-            {loading ? 'Thinking...' : 'O'}
-          </button>
-        </div>
-      </form>
+        <form onSubmit={handleSubmit}>
+          <div className="input-box">
+            <textarea
+              value={question}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
+              placeholder="Type your question..."
+              rows={1}
+            />
+            <button type="submit" disabled={loading || !question.trim()}>
+              {loading ? 'Thinking...' : 'O'}
+            </button>
+          </div>
+        </form>
 
-      {error && <p className="error">{error}</p>}
+        {error && <p className="error">{error}</p>}
 
-      {result?.answer && <Answer answer={result.answer} />}
+        {result?.answer && <Answer answer={result.answer} />}
 
-      {result && !result.answer && (
-        <section className="answer">
-          <p>{result.answerError ?? 'No answer was generated.'}</p>
-          {result.results.length === 0 ? (
-            <p>No matching documents found.</p>
-          ) : (
-            <ul className="results">
-              {result.results.map((item) => (
-                <li key={item.id}>
-                  <strong>{item.title}</strong>
-                  <p>{item.snippet}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-    </main>
+        {result && !result.answer && (
+          <section className="answer">
+            <p>{result.answerError ?? 'No answer was generated.'}</p>
+            {result.results.length === 0 ? (
+              <p>No matching documents found.</p>
+            ) : (
+              <ul className="results">
+                {result.results.map((item) => (
+                  <li key={item.id}>
+                    <strong>{item.title}</strong>
+                    <p>{item.snippet}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        <RepoLink />
+      </main>
     </>
   );
 }
